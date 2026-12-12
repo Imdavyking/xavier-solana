@@ -95,7 +95,7 @@ const serverCode = `const res = await fetch("https://api.xavier.dev/v1/payments"
 });
 const { id } = await res.json();`;
 
-const browserCode = `import { Xavier } from "@xaviersdk/sdk";
+const browserCode = `import { Xavier } from "@xaviersdk/solana";
 
 const xavier = new Xavier({ publishableKey: "xv_pk_…" });
 const result = await xavier.pay({ paymentId: id });
@@ -147,9 +147,8 @@ export default function Landing() {
             <h1>Get paid in USDC. Your customers pay in their own currency.</h1>
             <p className="lede">
               Xavier turns a local-currency payment into USDC in your wallet.
-              Customers sign in with Google, see the price in their own
-              currency and pay. You get an on-chain transaction for every
-              order.
+              Customers sign in with Google, see the price in their own currency
+              and pay. You get an on-chain transaction for every order.
             </p>
             <div className="actions">
               <Link to={cta.to} className="btn">

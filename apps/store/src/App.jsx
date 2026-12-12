@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { Xavier } from "@xaviersdk/sdk";
-import { XavierPayButton } from "@xaviersdk/sdk/react";
+import { Xavier } from "@xaviersdk/solana";
+import { XavierPayButton } from "@xaviersdk/solana/react";
 
 // Which Solana cluster the Xavier API settles on; only used to build explorer links.
 const CLUSTER = import.meta.env.VITE_SOLANA_CLUSTER ?? "devnet";
 
 const xavier = new Xavier({
-  publishableKey: "xv_pk_9d187e64ab8625d7f50003d4ef8f6e2f",
+  publishableKey: "xv_pk_b160faeae61729f400fb1ef85271e1a8",
   country: "US",
 });
 

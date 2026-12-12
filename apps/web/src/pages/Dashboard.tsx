@@ -503,7 +503,7 @@ function Keys({
         <div className="code">
           <div className="code-title">Your checkout page</div>
           <pre>
-            <code>{`import { Xavier } from "@xaviersdk/sdk";
+            <code>{`import { Xavier } from "@xaviersdk/solana";
 
 const xavier = new Xavier({ publishableKey: "${merchant.publishableKey}" });
 const result = await xavier.pay({ currency: "usdc", amount: "25.00" });`}</code>

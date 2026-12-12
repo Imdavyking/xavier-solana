@@ -27,7 +27,7 @@ Xavier sits between the buyer's local payment and the merchant's on-chain payout
 | `apps/api`     | Hono API: payments, quotes, webhooks, settlement worker, dashboard API. |
 | `apps/web`     | Merchant site and dashboard (Vite + React).                             |
 | `apps/store`   | Demo store that uses the SDK.                                           |
-| `packages/sdk` | `@xaviersdk/sdk`: pay button and checkout flow for merchants.           |
+| `packages/sdk` | `@xaviersdk/solana`: pay button and checkout flow for merchants.        |
 
 ## Run
 
@@ -65,10 +65,10 @@ Every quote is the live USDC price in the buyer's currency from CoinGecko's `/si
 
 The buyer's country decides the currency and provider. The SDK detects it from the browser locale (override with `country: "US"` in the `Xavier` config), and the API rejects unsupported countries with `unsupported_region`.
 
-| Country | Currency | Provider | Enabled when                          |
-| ------- | -------- | -------- | ------------------------------------- |
-| NG      | NGN      | Paystack | Always                                |
-| US      | USD      | Stripe   | All three Stripe env vars are set     |
+| Country | Currency | Provider | Enabled when                      |
+| ------- | -------- | -------- | --------------------------------- |
+| NG      | NGN      | Paystack | Always                            |
+| US      | USD      | Stripe   | All three Stripe env vars are set |
 
 ### Paystack
 
@@ -118,11 +118,11 @@ The buyer pays their own transaction's network fee; the treasury's signing key i
 
 Before a token is offered for "pay with any token," Xavier checks it isn't a scam:
 
-| Check                      | Source                                  | Needs                       |
-| --------------------------- | ---------------------------------------- | ---------------------------- |
-| Mint/freeze authority revoked | Solana RPC (`getMint`)                 | Nothing — always runs        |
-| Pool liquidity and age      | CoinGecko onchain pools-by-token         | CoinGecko paid plan (Basic+) |
-| Holder concentration        | CoinGecko onchain top-holders            | CoinGecko Analyst plan       |
+| Check                         | Source                           | Needs                        |
+| ----------------------------- | -------------------------------- | ---------------------------- |
+| Mint/freeze authority revoked | Solana RPC (`getMint`)           | Nothing — always runs        |
+| Pool liquidity and age        | CoinGecko onchain pools-by-token | CoinGecko paid plan (Basic+) |
+| Holder concentration          | CoinGecko onchain top-holders    | CoinGecko Analyst plan       |
 
 Thresholds are configurable (`TOKEN_MIN_LIQUIDITY_USD`, `TOKEN_MIN_POOL_AGE_HOURS`, `TOKEN_MAX_HOLDER_PCT`). Without a paid CoinGecko plan, the gate still runs the free mint/freeze-authority check and clearly marks the rest as unchecked rather than silently skipping them or failing closed.
 
@@ -136,7 +136,7 @@ Both require a dashboard session and cover only the signed-in merchant's own pay
 ## Merchant usage
 
 ```ts
-import { Xavier } from "@xaviersdk/sdk";
+import { Xavier } from "@xaviersdk/solana";
 const xavier = new Xavier({ publishableKey: "xv_pk_..." });
 const result = await xavier.pay({ currency: "usdc", amount: "2" });
 ```
@@ -177,7 +177,7 @@ Merchants created earlier by the seed script can sign in with Google using the s
 ## Upgrading from the Arbitrum version
 
 - **Env:** remove `ARB_RPC_URL`, `USDG_ADDRESS`, `USDG_DECIMALS`, `TREASURY_PRIVATE_KEY`, `PIMLICO_*` and `AUTH_VALIDITY_SECONDS`. Add `TREASURY_SECRET_KEY`, and optionally `SOLANA_CLUSTER`, `SOLANA_RPC_URL`, `COINGECKO_API_KEY` and `COINGECKO_PLAN`. Production needs `SOLANA_CLUSTER=mainnet-beta`.
-- **API and SDK:** the payment currency is now `"usdc"` instead of `"usdg"`, and `POST /v1/payments/:id/authorize` is gone (buyers no longer sign anything). This is a breaking change, shipped as `@xaviersdk/sdk` 0.3.0.
+- **API and SDK:** the payment currency is now `"usdc"` instead of `"usdg"`, and `POST /v1/payments/:id/authorize` is gone (buyers no longer sign anything). This is a breaking change, shipped as `@xaviersdk/solana` 0.3.0.
 - **Merchants:** payout addresses entered as `0x…` Arbitrum addresses are rejected (`payout_address_invalid`). Each merchant has to enter a Solana address in the dashboard.
 - **Database:** `yarn workspace @xavier/api db:push` adds `lastValidBlockHeight`. The old `amountUsdg` column is kept (the field is now `amountUsdc`, mapped to it), and the old ERC-4337 columns stay in the schema unused, so nothing is dropped. Existing payments keep their Arbitrum transaction hashes.
 
