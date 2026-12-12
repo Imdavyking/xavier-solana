@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .table-wrap table {
+    width: 100%;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    min-width: 120px;
+    white-space: nowrap;
+  }
+
+  /* Details column: allow wrapping */
+  .table-wrap th:nth-child(7),
+  .table-wrap td:nth-child(7) {
+    min-width: 200px;
+    white-space: normal;
+  }
+
+  /* Customer + Transaction need more room */
+  .table-wrap th:nth-child(6),
+  .table-wrap td:nth-child(6),
+  .table-wrap th:nth-child(8),
+  .table-wrap td:nth-child(8) {
+    min-width: 180px;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "xavier",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "yarn@1.22.22",
+  "resolutions": {
+    "vite": "5.4.21"
+  },
+  "scripts": {
+    "dev:api": "yarn workspace @xavier/api dev",
+    "build": "yarn workspaces run build"
+  }
+}

@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PaymentStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PAID
+  SETTLING
+  SETTLED
+  FAILED
+}
+
+model Merchant {
+  id                 String    @id @default(cuid())
+  name               String
+  email              String    @unique
+  googleSub          String?   @unique
+  picture            String?
+  payoutAddress      String?   // Solana wallet address (base58)
+  publishableKey     String    @unique
+  secretKeyHash      String?   @unique
+  secretKeyHint      String?
+  allowClientAmounts Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  payments           Payment[]
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  merchantId       String
+  merchant         Merchant      @relation(fields: [merchantId], references: [id])
+  merchantRef      String?
+  // Was "amountUsdg" (Arbitrum). Mapped so the existing column and its data are kept.
+  amountUsdc       String        @map("amountUsdg")
+  status           PaymentStatus @default(PENDING)
+  fiatCurrency     String?
+  fiatAmountMinor  Int?
+  fxRate           Float?        // fiat per 1 USDC, from CoinGecko, markup included
+  payerEmail       String?
+  payerAddress     String?       // buyer's Solana address (Web3Auth for fiat, their own wallet for token-pay)
+  paystackAccess   String?
+  stripeIntentId   String?
+
+  // How this payment was actually paid. Set once the buyer's money/tokens have cleared.
+  payMethod        String?       // "paystack" | "stripe" | "token"
+  // Pay-with-any-token (see services/jupiter.ts, routes/tokens.ts).
+  payToken         String?       // input SPL mint the buyer paid with
+  payTokenSymbol   String?
+  payTokenAmount   String?       // raw amount of payToken the buyer actually sent (base units, as a decimal string)
+  swapSignature    String?       // the buyer-signed swap transaction (separate from txHash, the merchant payout)
+  // USD value captured from the buyer at the moment of payment. For fiat this equals amountUsdc (the quote is
+  // pegged to USDC); for token-pay it's priced from the input token's CoinGecko price at swap time, and may run
+  // slightly above amountUsdc (the slippage buffer the buyer posted, which simply stays in the treasury).
+  usdValue         Float?
+  // Set when a token-quote is issued; cleared once the swap is confirmed (or a fresh quote replaces it). Needed to
+  // judge whether a buyer-submitted swap transaction can still land, since that isn't carried in its wire bytes.
+  payTokenQuoteBlockHeight Int?
+  // Solana settlement: txHash is the transfer's signature. It is recorded before the transfer is broadcast, together
+  // with the last block height at which it can still land, so a crash can never lead to paying the merchant twice.
+  txHash           String?
+  lastValidBlockHeight Int?
+  failureReason    String?
+  metadata         Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  // Legacy Arbitrum (ERC-4337) columns. No longer read or written; kept so `prisma db push` doesn't drop existing
+  // data. Safe to delete once you no longer need the old rows.
+  payerAccount     String?
+  userOp           Json?
+  userOpHash       String?
+  userOpSignature  String?
+  userOpValidBefore Int?
+  settlementMode   String?
+
+  @@unique([merchantId, merchantRef])
+  @@index([merchantId, createdAt])
+}
