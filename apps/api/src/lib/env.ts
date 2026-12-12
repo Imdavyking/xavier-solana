@@ -10,6 +10,9 @@ export const env = z
     DATABASE_URL: z.string(),
     PAYSTACK_SECRET_KEY: z.string().startsWith("sk_"),
     // Stripe (US buyers). Leave unset to disable.
+    // Guards the temporary GET /webhooks/_debug route (see routes/webhooks.ts). Unset = open, no auth at
+    // all — fine while debugging locally, but set this (or remove the route) before a public deploy.
+    WEBHOOK_DEBUG_KEY: optional(z.string().min(1)),
     STRIPE_SECRET_KEY: optional(z.string().startsWith("sk_")),
     STRIPE_PUBLISHABLE_KEY: optional(z.string().startsWith("pk_")),
     STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_")),
@@ -39,10 +42,7 @@ export const env = z
     // account via Jupiter. Disabled (payments.ts refuses with token_pay_disabled) unless both are set.
     JUPITER_API_KEY: optional(z.string().min(1)),
     /** https://jup.ag — only used to build the "swap in your wallet" link on the safety-check response. */
-    JUPITER_SWAP_BASE_URL: z
-      .string()
-      .url()
-      .default("https://jup.ag/swap"),
+    JUPITER_SWAP_BASE_URL: z.string().url().default("https://jup.ag/swap"),
     /** Minimum pool liquidity (USD) a token needs to be accepted for token-pay. Needs a paid CoinGecko plan to check. */
     TOKEN_MIN_LIQUIDITY_USD: z.coerce.number().min(0).default(10_000),
     /** Minimum pool age (hours) a token needs to be accepted for token-pay. */
