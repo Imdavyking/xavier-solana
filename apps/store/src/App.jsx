@@ -15,7 +15,7 @@ const PRODUCTS = [
     id: 1,
     name: "Wireless Headphones",
     description: "Premium noise-cancelling headphones with 30h battery life.",
-    price: "25.00",
+    price: "0.1",
     image:
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80",
     tag: "Best Seller",
