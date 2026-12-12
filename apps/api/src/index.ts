@@ -14,7 +14,7 @@ import { startSettlementWorker } from "./services/settlement.js";
 
 const FRONTEND_URLS = [
   "http://localhost:5173",
-  "https://xavier-app-chi.vercel.app",
+  "https://xavier-solana.vercel.app",
 ];
 
 const app = new Hono();
@@ -29,6 +29,7 @@ app.use(
     maxAge: 86400, // cache preflight for a day
   }),
 );
+
 
 // Dashboard: cookie session + CSRF, so only your own frontends.
 app.use(
