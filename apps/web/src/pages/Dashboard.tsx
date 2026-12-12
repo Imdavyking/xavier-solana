@@ -505,7 +505,7 @@ function Keys({
           <pre>
             <code>{`import { Xavier } from "@xaviersdk/solana";
 
-const xavier = new Xavier({ publishableKey: "${merchant.publishableKey}" });
+const xavier = new Xavier({ publishableKey: "${merchant.publishableKey}", country: "NG" });
 const result = await xavier.pay({ currency: "usdc", amount: "25.00" });`}</code>
           </pre>
         </div>
