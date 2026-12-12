@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { FIAT_BY_COUNTRY } from "../lib/region.js";
+import { treasury } from "../lib/solana.js";
 import { toMinor, usdcRate } from "../services/fx.js";
 import { hasLiquidity } from "../services/liquidity.js";
 
@@ -45,5 +46,7 @@ quote.get("/", zValidator("query", querySchema), async (c) => {
       amountMinor: toMinor(amount, rate, region.currency),
     },
     available,
+    // Only present when unavailable — the address to send USDC to so the treasury can cover this quote.
+    ...(available ? {} : { fundingAddress: treasury.publicKey.toBase58() }),
   });
 });

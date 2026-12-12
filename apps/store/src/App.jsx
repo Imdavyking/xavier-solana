@@ -7,7 +7,7 @@ const CLUSTER = import.meta.env.VITE_SOLANA_CLUSTER ?? "devnet";
 
 const xavier = new Xavier({
   publishableKey: "xv_pk_b160faeae61729f400fb1ef85271e1a8",
-  country: "US",
+  country: "NG",
 });
 
 const PRODUCTS = [

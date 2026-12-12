@@ -12,6 +12,7 @@ import {
   USDC_DECIMALS,
   connection,
   isSolanaAddress,
+  treasury,
   usdcMint,
 } from "../lib/solana.js";
 import { parseUnits } from "../lib/units.js";
@@ -96,8 +97,10 @@ payments.get("/config", (c) =>
       cluster: env.SOLANA_CLUSTER,
       chainId: SOLANA_CHAIN_ID[env.SOLANA_CLUSTER],
     },
-    // "Pay with any token" needs a Jupiter API key; the SDK hides that option entirely when this is false.
-    tokenPayEnabled: Boolean(env.JUPITER_API_KEY),
+    // "Pay with any token" needs a Jupiter API key, and Jupiter only ever routes mainnet liquidity — there's
+    // no devnet quote/swap support, so the option stays hidden on devnet regardless of the key being set.
+    tokenPayEnabled:
+      Boolean(env.JUPITER_API_KEY) && env.SOLANA_CLUSTER === "mainnet-beta",
   }),
 );
 
@@ -142,7 +145,16 @@ payments.post(
       console.error(
         `[checkout ${payment.id}] refused: treasury cannot cover ${payment.amountUsdc} USDC`,
       );
-      return c.json({ error: { code: "insufficient_liquidity" } }, 503);
+      return c.json(
+        {
+          error: {
+            code: "insufficient_liquidity",
+            // The treasury's own public address — fund it with USDC on SOLANA_CLUSTER and retry.
+            fundingAddress: treasury.publicKey.toBase58(),
+          },
+        },
+        503,
+      );
     }
 
     let rate: number;
@@ -217,7 +229,8 @@ payments.post(
   "/:id/token-quote",
   zValidator("json", tokenQuoteSchema),
   async (c) => {
-    if (!env.JUPITER_API_KEY) {
+    if (!env.JUPITER_API_KEY || env.SOLANA_CLUSTER !== "mainnet-beta") {
+      // Jupiter has no devnet deployment, so this never works outside mainnet-beta regardless of the key.
       return c.json({ error: { code: "token_pay_disabled" } }, 503);
     }
     const { inputMint, payerAddress, slippageBps } = c.req.valid("json");
@@ -229,7 +242,15 @@ payments.post(
       return c.json({ error: { code: "invalid_state" } }, 409);
     }
     if (!(await hasLiquidity(payment.amountUsdc, payment.id))) {
-      return c.json({ error: { code: "insufficient_liquidity" } }, 503);
+      return c.json(
+        {
+          error: {
+            code: "insufficient_liquidity",
+            fundingAddress: treasury.publicKey.toBase58(),
+          },
+        },
+        503,
+      );
     }
 
     const safety = await checkTokenSafety(inputMint);
@@ -326,7 +347,10 @@ payments.post(
 
     const payerAddress = tx.feePayer!.toBase58();
     const moved = await db.payment.updateMany({
-      where: { id: payment.id, status: { in: ["PENDING", "AWAITING_PAYMENT"] } },
+      where: {
+        id: payment.id,
+        status: { in: ["PENDING", "AWAITING_PAYMENT"] },
+      },
       data: {
         status: "PAID",
         payMethod: "token",
@@ -363,9 +387,9 @@ async function enrichTokenPaymentValue(
     const parsed = await connection.getParsedTransaction(signature, {
       maxSupportedTransactionVersion: 0,
     });
-    const spent = [
-      ...(parsed?.meta?.preTokenBalances ?? []),
-    ].find((b) => b.owner === payerAddress && b.mint === mint);
+    const spent = [...(parsed?.meta?.preTokenBalances ?? [])].find(
+      (b) => b.owner === payerAddress && b.mint === mint,
+    );
     const spentAfter = parsed?.meta?.postTokenBalances?.find(
       (b) => b.owner === payerAddress && b.mint === mint,
     );
@@ -376,8 +400,7 @@ async function enrichTokenPaymentValue(
 
     const priceUsd =
       mint === usdcMint.toBase58() ? 1 : await onchainTokenPriceUsd(mint);
-    const usdValue =
-      amountSpent != null ? amountSpent * priceUsd : undefined;
+    const usdValue = amountSpent != null ? amountSpent * priceUsd : undefined;
 
     await db.payment.update({
       where: { id: paymentId },
