@@ -1,1 +1,1 @@
-export const backendurl = "https://xavier-wz5w.onrender.com";
+export const backendurl = "https://xavier-solana.onrender.com";

@@ -22,7 +22,7 @@ export {
 } from "./button.js";
 export { formatMoney } from "./format.js";
 
-const DEFAULT_API = "https://xavier-wz5w.onrender.com";
+const DEFAULT_API = "https://xavier-solana.onrender.com";
 const TERMINAL: PaymentStatus[] = ["SETTLED", "FAILED"];
 
 const regionFromLocale = () =>

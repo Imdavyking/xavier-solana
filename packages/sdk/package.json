@@ -1,6 +1,6 @@
 {
-  "name": "@xaviersdk/sdk",
-  "version": "0.3.0",
+  "name": "@xaviersdk/solana",
+  "version": "0.0.1",
   "description": "Xavier payments SDK",
   "license": "MIT",
   "type": "module",
