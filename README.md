@@ -173,14 +173,3 @@ yarn workspace @xavier/web dev       # site on :5173 (proxies /api to :8787)
 
 Production: `yarn workspace @xavier/web build`; the API serves `apps/web/dist` itself, so site and API share one origin.
 Merchants created earlier by the seed script can sign in with Google using the same email.
-
-## Upgrading from the Arbitrum version
-
-- **Env:** remove `ARB_RPC_URL`, `USDG_ADDRESS`, `USDG_DECIMALS`, `TREASURY_PRIVATE_KEY`, `PIMLICO_*` and `AUTH_VALIDITY_SECONDS`. Add `TREASURY_SECRET_KEY`, and optionally `SOLANA_CLUSTER`, `SOLANA_RPC_URL`, `COINGECKO_API_KEY` and `COINGECKO_PLAN`. Production needs `SOLANA_CLUSTER=mainnet-beta`.
-- **API and SDK:** the payment currency is now `"usdc"` instead of `"usdg"`, and `POST /v1/payments/:id/authorize` is gone (buyers no longer sign anything). This is a breaking change, shipped as `@xaviersdk/solana` 0.3.0.
-- **Merchants:** payout addresses entered as `0x…` Arbitrum addresses are rejected (`payout_address_invalid`). Each merchant has to enter a Solana address in the dashboard.
-- **Database:** `yarn workspace @xavier/api db:push` adds `lastValidBlockHeight`. The old `amountUsdg` column is kept (the field is now `amountUsdc`, mapped to it), and the old ERC-4337 columns stay in the schema unused, so nothing is dropped. Existing payments keep their Arbitrum transaction hashes.
-
-## What's new: pay-with-any-token, safety gate, revenue report, digest
-
-On top of the Solana/USDC/CoinGecko port above, `db:push` also adds `payMethod`, `payToken`, `payTokenSymbol`, `payTokenAmount`, `swapSignature`, `usdValue` and `payTokenQuoteBlockHeight` to `Payment`. None of this is required to keep using Xavier as before — "pay with any token" stays off until `JUPITER_API_KEY` is set, and the report/digest endpoints are additive. See "Pay with any token" and "Revenue report and weekly digest" above, and add the optional vars in `apps/api/.env.example`'s new section if you want them.
